@@ -1,0 +1,31 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Általános hozzáférés tiltása
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+    
+    // Felhasználói profilképek (ha később kell)
+    match /users/{userId}/profile/{imageId} {
+      allow read: if true; // Mindenki láthatja
+      allow write: if request.auth != null && request.auth.uid == userId;
+      
+      // Max fájlméret: 5MB
+      allow write: if request.resource.size < 5 * 1024 * 1024;
+      
+      // Csak képek
+      allow write: if request.resource.contentType.matches('image/.*');
+    }
+    
+    // Időjárás exportok (CSV, PDF)
+    match /exports/{userId}/{fileName} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId;
+      
+      // Max fájlméret: 10MB
+      allow write: if request.resource.size < 10 * 1024 * 1024;
+    }
+  }
+}
